@@ -1,6 +1,5 @@
 import crypto from "crypto";
 import fs from "fs/promises";
-import path from "path";
 
 type ServiceAccountCredentials = {
   client_email: string;
@@ -34,18 +33,38 @@ function base64UrlEncode(input: string | Buffer): string {
 }
 
 async function loadCredentials(): Promise<ServiceAccountCredentials> {
-  const credPath =
-    process.env.GOOGLE_CREDENTIALS_PATH ||
-    path.join(process.cwd(), "csa-test-492707-a0d11602ad02.json");
-
-  const raw = await fs.readFile(credPath, "utf8");
-  const parsed = JSON.parse(raw) as ServiceAccountCredentials;
-
-  if (!parsed.client_email || !parsed.private_key) {
-    throw new Error("Invalid Google service account credentials file.");
+  if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
+    const parsed = JSON.parse(
+      process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+    ) as ServiceAccountCredentials;
+    if (!parsed.client_email || !parsed.private_key) {
+      throw new Error("Invalid GOOGLE_SERVICE_ACCOUNT_JSON environment variable.");
+    }
+    return {
+      ...parsed,
+      private_key: parsed.private_key.replace(/\\n/g, "\n"),
+    };
   }
 
-  return parsed;
+  if (process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY) {
+    return {
+      client_email: process.env.GOOGLE_CLIENT_EMAIL,
+      private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+    };
+  }
+
+  if (process.env.GOOGLE_CREDENTIALS_PATH) {
+    const raw = await fs.readFile(process.env.GOOGLE_CREDENTIALS_PATH, "utf8");
+    const parsed = JSON.parse(raw) as ServiceAccountCredentials;
+    if (!parsed.client_email || !parsed.private_key) {
+      throw new Error("Invalid Google service account credentials file.");
+    }
+    return parsed;
+  }
+
+  throw new Error(
+    "Google service account credentials are not configured. Set GOOGLE_CLIENT_EMAIL and GOOGLE_PRIVATE_KEY (or GOOGLE_SERVICE_ACCOUNT_JSON) in your environment."
+  );
 }
 
 async function getAccessToken(): Promise<string> {

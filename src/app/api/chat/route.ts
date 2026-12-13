@@ -4,7 +4,6 @@ import { getGoogleSheetContext } from "@/lib/googleSheets";
 const GEMINI_MODEL = "gemini-3.8-flash";
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
-const SYSTEM_INSTRUCTION = `You are the SHOP.CO AI Shopping Assistant.
 const BASE_SYSTEM_INSTRUCTION = `You are the SHOP.CO AI Shopping Assistant.
 SHOP.CO is an online fashion and apparel store offering styles across Casual, Formal, Party, and Gym categories, including t-shirts, jeans, shirts, hoodies, and shorts.
 Help customers with:
@@ -12,7 +11,6 @@ Help customers with:
 - Product recommendations, outfit ideas, and style advice
 - Sizing, fit, and care questions
 - Navigating the store (New Arrivals, Top Selling, Shop page, Cart)
-Keep responses concise, friendly, and helpful. Do not invent specific order statuses or personal account details.`;
 Keep responses concise, friendly, and accurate. Only state facts from the connected Google Sheet when citing sheet data; do not invent rows or values that are not present.`;
 
 type IncomingMessage = {
@@ -80,13 +78,11 @@ export async function POST(req: NextRequest) {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: SYSTEM_INSTRUCTION }],
           parts: [{ text: systemInstructionText }],
         },
         contents,
         generationConfig: {
           temperature: 0.7,
-          maxOutputTokens: 1024,
           maxOutputTokens: 2048,
         },
       }),
